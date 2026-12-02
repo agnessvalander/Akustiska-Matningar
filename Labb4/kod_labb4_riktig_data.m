@@ -21,7 +21,7 @@ s = 0.025;
 
 % The current MATLAB folder should be Labb4
 
-data_folder = fullfile(pwd, 'No joint', 'Accelerometer NJ');
+data_folder = fullfile(pwd, 'No joint', 'Lazer NJ');
 fprintf('Reading files from:\n%s\n', data_folder);
 
 %% 3. Select frequency ranges
@@ -45,9 +45,11 @@ for band = 1:length(frequency_ranges)
         for p = 1:4
 
             if excitation == 1
-                filename = sprintf('R_p%d_%s.dat', p, range);
+             % Right excitation
+                filename = sprintf('NJR_laser_p%d_%s.dat', p, range);
             else
-                filename = sprintf('p%d_%s.dat', p, range);
+                % Left excitation
+                filename = sprintf('NJ_laser_p%d_%s.dat', p, range);
             end
 
             filepath = fullfile(data_folder, filename);
@@ -247,13 +249,14 @@ end
 
 disp('Scattering coefficients calculated!');
 
-%% Check conditioning of the incoming-wave matrix
+%% Check conditioning of incoming-wave matrix
 
 for band = 1:2
 
     f = freq{band,1,1};
     N = length(f);
 
+    % Calculate reciprocal condition number for every frequency
     condition = nan(N,1);
 
     for n = 1:N
@@ -265,6 +268,7 @@ for band = 1:2
 
     end
 
+    % Select frequency range
     if band == 1
         valid = f >= 100 & f <= 2300;
         band_title = '100-2300 Hz';
@@ -273,40 +277,23 @@ for band = 1:2
         band_title = '2300-5000 Hz';
     end
 
+    % Extract values within the frequency range
+    values = condition(valid);
+
+    % Plot conditioning
     figure;
-    semilogx(f(valid),condition(valid));
+    semilogx(f(valid),values);
     grid on;
 
     xlabel('Frequency [Hz]');
     ylabel('rcond(X)');
     title(['Conditioning of incoming-wave matrix - ',band_title]);
 
+    % Print statistics
     fprintf('\n%s\n',band_title);
-    fprintf('Frequencies with rcond > 1e-10: %.1f %%\n', ...
-        100*sum(condition(valid)>1e-10)/sum(valid));
 
-end
-%% Check conditioning of incoming-wave matrix
-
-
-rcond_X{band}(n) = rcond(X);
-rcond_X{band} = nan(N,1);
-for band = 1:2
-
-    f = freq{band,1,1};
-    rcond_values = rcond_X{band};
-
-    if band == 1
-        valid = f >= 100 & f <= 2300;
-    else
-        valid = f >= 2300 & f <= 5000;
-    end
-
-    values = rcond_values(valid);
-
-    fprintf('\nBand %d:\n', band);
-    fprintf('Median rcond: %.5f\n', median(values));
-    fprintf('Minimum rcond: %.5f\n', min(values));
+    fprintf('Median rcond: %.6f\n',median(values));
+    fprintf('Minimum rcond: %.6f\n',min(values));
 
     fprintf('Fraction below 0.01: %.1f %%\n', ...
         100*sum(values < 0.01)/length(values));
@@ -318,6 +305,7 @@ for band = 1:2
         100*sum(values < 0.0001)/length(values));
 
 end
+
 %% 10. Calculate transmission loss and check reciprocity
 
 for band = 1:length(frequency_ranges)
