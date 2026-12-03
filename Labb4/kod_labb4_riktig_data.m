@@ -846,7 +846,84 @@ for band = 1:nBands
 end
 
 
-%% 13. Save all results
+%% 13. Simplified symmetric-joint method
+
+for dataset = 1:3
+
+    for band = 1:length(frequency_ranges)
+
+        f = freq{dataset,band,1};
+
+        % Calculate coefficients separately for each excitation
+        for excitation = 1:2
+
+            % Incoming and outgoing waves
+            Aminus = Am{dataset,band,excitation};
+            Aplus  = Ap{dataset,band,excitation};
+            Bminus = Bm{dataset,band,excitation};
+            Bplus  = Bp{dataset,band,excitation};
+
+            % Denominator in equation (10.26)
+            denominator = Aminus.^2 - Bminus.^2;
+
+            % Reflection and transmission coefficients
+            r_sym{dataset,band,excitation} = ...
+                (Aminus.*Aplus - Bminus.*Bplus) ./ denominator;
+
+            t_sym{dataset,band,excitation} = ...
+                (Aminus.*Bplus - Bminus.*Aplus) ./ denominator;
+
+            % Transmission loss
+            TL_sym{dataset,band,excitation} = ...
+                -10*log10(abs(t_sym{dataset,band,excitation}).^2);
+
+        end
+    end
+end
+
+disp('Simplified symmetric method calculated for all datasets!');
+%% 14. Compare the two methods
+
+for dataset = 1:3
+
+    for band = 1:2
+
+        f = freq{dataset,band,1};
+
+        if band == 1
+            valid = f >= 100 & f <= 2300;
+            band_title = '100-2300 Hz';
+        else
+            valid = f >= 2300 & f <= 5000;
+            band_title = '2300-5000 Hz';
+        end
+
+        figure;
+
+        semilogx(f(valid), TL{dataset,band}(valid), 'k', ...
+            'LineWidth', 1.2);
+        hold on;
+
+        semilogx(f(valid), TL_sym{dataset,band,1}(valid), ...
+            'b', 'LineWidth', 1);
+
+        semilogx(f(valid), TL_sym{dataset,band,2}(valid), ...
+            'r', 'LineWidth', 1);
+
+        grid on;
+        xlabel('Frequency [Hz]');
+        ylabel('Transmission loss [dB]');
+
+        title([datasets(dataset).name, ' - ', band_title]);
+
+        legend('General method', ...
+               'Symmetric method - right excitation', ...
+               'Symmetric method - left excitation', ...
+               'Location', 'best');
+
+    end
+end
+%% 15. Save all results
 
 save('results_Lab4_all_data.mat', ...
     'datasets','frequency_ranges','freq','H', ...
@@ -855,3 +932,26 @@ save('results_Lab4_all_data.mat', ...
     'TL','reciprocityError','reciprocityRelative');
 
 disp('All results saved in results_Lab4_all_data.mat');
+
+%% 16. Save all figures
+
+outputFolder = fullfile(pwd, 'Saved figures');
+
+if ~exist(outputFolder, 'dir')
+    mkdir(outputFolder);
+end
+
+figures = findall(0, 'Type', 'figure');
+
+for i = 1:length(figures)
+
+    fig = figures(i);
+
+    filename = fullfile(outputFolder, ...
+        sprintf('Figure_%02d.png', i));
+
+    exportgraphics(fig, filename, 'Resolution', 300);
+
+end
+
+disp('All figures saved successfully!');
